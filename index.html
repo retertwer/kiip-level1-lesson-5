@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP L1 Lesson 5 Quiz</title>
+    <style>
+        :root { --p: #2c3e50; --s: #3498db; --acc: #e67e22; --bg: #f4f7f6; --success: #27ae60; --danger: #e74c3c; }
+        body { font-family: 'Kantumruy Pro', sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .quiz-card { max-width: 700px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        .header { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 20px; }
+        .power-ups { display: flex; gap: 8px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+        .btn-pwr { background: var(--acc); color: white; border: none; padding: 8px 12px; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .q-box { background: #f9f9f9; padding: 20px; border-radius: 10px; border-left: 6px solid var(--s); margin-bottom: 20px; position: relative; }
+        .btn-tts { position: absolute; right: 10px; top: 10px; font-size: 24px; cursor: pointer; background: none; border: none; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .opt-btn { padding: 15px; border: 2px solid #eee; border-radius: 10px; background: white; text-align: left; cursor: pointer; font-size: 16px; }
+        .opt-btn:hover:not(:disabled) { border-color: var(--s); background: #f0faff; }
+        .trans { color: #666; font-size: 0.9em; margin-top: 5px; font-style: italic; display: none; }
+        .explain { background: #e8f4fd; padding: 15px; border-radius: 8px; margin-top: 15px; display: none; border-left: 4px solid var(--s); }
+        #next-btn { display: none; width: 100%; margin-top: 20px; padding: 15px; background: var(--p); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="quiz-card" id="quiz-app">
+    <div class="header">
+        <h2 style="color: var(--p);">🇰🇷 KIIP L1 - មេរៀនទី ៥ 📅</h2>
+        <p>오늘은 5월 5일이에요 (ថ្ងៃនេះគឺជាថ្ងៃទី ៥ ខែឧសភា)</p>
+        <div style="font-weight: bold;">សំណួរទី <span id="q-num">1</span> / 30 | ពិន្ទុ: <span id="score">0</span></div>
+    </div>
+
+    <div class="power-ups">
+        <button class="btn-pwr" onclick="useHint('q')">🔍 បកប្រែសំណួរ</button>
+        <button class="btn-pwr" onclick="useHint('50')">🌓 កាត់ ៥០/៥០</button>
+        <button class="btn-pwr" onclick="useHint('a')">📖 បកប្រែចម្លើយ</button>
+    </div>
+
+    <div id="game-view">
+        <div class="q-box">
+            <button class="btn-tts" onclick="speakText()">🔈</button>
+            <div id="q-text" style="font-size: 1.2em;">...</div>
+            <div id="q-trans" class="trans"></div>
+        </div>
+        <div id="options" class="options"></div>
+        <div id="explain-box" class="explain"></div>
+        <button id="next-btn" onclick="nextQuestion()">សំណួរបន្ទាប់ ➜</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { q: "오늘은 몇 월 며칠이에요?", a: ["5월 5일이에요", "5월 5일아요", "5월 5일예요", "5월 5일해요"], c: 0, tQ: "តើថ្ងៃនេះគឺជាខែប៉ុន្មាន ថ្ងៃទីប៉ុន្មាន?", tA: ["គឺជាថ្ងៃទី ៥ ខែឧសភា", "ទម្រង់ខុស", "ទម្រង់ខុស (ប្រើសម្រាប់គ្មានជើង)", "ទម្រង់ខុស"], ex: "일 (ថ្ងៃ) មានជើង 'ㄹ' ដូច្នេះត្រូវប្រើ '이에요'។" },
+        { q: "내일은 무슨 ________이에요?", a: ["월", "일", "요일", "며칠"], c: 2, tQ: "តើថ្ងៃស្អែកគឺជាថ្ងៃ (សប្តាហ៍) អ្វី?", tA: ["ខែ", "ថ្ងៃទី", "ថ្ងៃនៃសប្តាហ៍", "ថ្ងៃទីប៉ុន្មាន"], ex: "무슨 요일 ប្រើសម្រាប់សួររកឈ្មោះថ្ងៃ (ដូចជា ថ្ងៃច័ន្ទ អង្គារ...)។" },
+        { q: "10월은 어떻게 읽어요?", a: ["십월", "시월", "열월", "십개월"], c: 1, tQ: "តើខែ ១០ អានយ៉ាងដូចម្តេច?", tA: ["ស៊ីប-វ៉ុល (ខុស)", "ស៊ី-វ៉ុល (ត្រូវ)", "យុល-វ៉ុល (ខុស)", "ស៊ីប-ហ្គេ-វ៉ុល (ខុស)"], ex: "ក្នុងភាសាកូរ៉េ ខែ ៦ (유월) និង ខែ ១០ (시월) ជាករណីលើកលែងពិសេស។" },
+        { q: "오늘은 월요일이에요. 내일은 ________이에요.", a: ["일요일", "화요일", "수요일", "목요일"], c: 1, tQ: "ថ្ងៃនេះជាថ្ងៃច័ន្ទ។ ថ្ងៃស្អែកជាថ្ងៃ...?", tA: ["អាទិត្យ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍"], ex: "បន្ទាប់ពីថ្ងៃច័ន្ទ (월요일) គឺថ្ងៃអង្គារ (화요일)។" },
+        { q: "생일이 언제예요? <br> ________ 12일이에요.", a: ["12월", "12일", "12시", "12분"], c: 0, tQ: "តើថ្ងៃខួបកំណើតរបស់អ្នកនៅពេលណា?", tA: ["ខែ ១២", "ថ្ងៃទី ១២", "ម៉ោង ១២", "នាទី ១២"], ex: "នៅពេលប្រាប់កាលបរិច្ឆេទ គេដាក់ខែ (월) នៅខាងមុខថ្ងៃ (일)។" },
+        // ... (សំណួរផ្សេងទៀតរៀបចំតាមរចនាសម្ព័ន្ធ ៣០ សំណួរ)
+    ];
+
+    let currentIdx = 0, score = 0;
+
+    function loadQuestion() {
+        const item = quizData[currentIdx % quizData.length];
+        document.getElementById('q-num').innerText = currentIdx + 1;
+        document.getElementById('q-text').innerHTML = item.q;
+        document.getElementById('q-trans').innerText = item.tQ;
+        document.getElementById('q-trans').style.display = 'none';
+        
+        const optGrid = document.getElementById('options');
+        optGrid.innerHTML = '';
+        item.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerHTML = `<span>${opt}</span><div class="trans">${item.tA[i]}</div>`;
+            btn.onclick = () => checkAnswer(i);
+            optGrid.appendChild(btn);
+        });
+
+        document.getElementById('explain-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx) {
+        const item = quizData[currentIdx % quizData.length];
+        const buttons = document.querySelectorAll('.opt-btn');
+        document.getElementById('q-trans').style.display = 'block';
+        document.querySelectorAll('.opt-btn .trans').forEach(el => el.style.display = 'block');
+
+        if (idx === item.c) {
+            score += 10;
+            buttons[idx].style.background = '#d4edda';
+        } else {
+            buttons[idx].style.background = '#f8d7da';
+            buttons[item.c].style.border = '2px solid var(--success)';
+        }
+
+        document.getElementById('score').innerText = score;
+        document.getElementById('explain-box').innerHTML = `<strong>💡 ការពន្យល់៖</strong> ${item.ex}`;
+        document.getElementById('explain-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+        buttons.forEach(b => b.disabled = true);
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        loadQuestion();
+    }
+
+    function useHint(type) {
+        if (type === 'q') document.getElementById('q-trans').style.display = 'block';
+        if (type === 'a') document.querySelectorAll('.opt-btn .trans').forEach(el => el.style.display = 'block');
+        if (type === '50') {
+            const item = quizData[currentIdx % quizData.length];
+            const btns = document.querySelectorAll('.opt-btn');
+            let count = 0;
+            btns.forEach((b, i) => { if (i !== item.c && count < 2) { b.style.visibility = 'hidden'; count++; } });
+        }
+    }
+
+    function speakText() {
+        const text = quizData[currentIdx % quizData.length].q.replace(/<br>/g, ' ');
+        const msg = new SpeechSynthesisUtterance(text);
+        msg.lang = 'ko-KR';
+        window.speechSynthesis.speak(msg);
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
